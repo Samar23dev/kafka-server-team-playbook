@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 CONTAINER="kafka"
-BOOTSTRAP="kafka:29092"
+BOOTSTRAP="kafka:29092,kafka-2:29092,kafka-3:29092"
 TOPIC="orders-workload"
 GROUP="billing-service-group"
 
@@ -9,12 +9,13 @@ echo "======================================================="
 echo " [SCENARIO 1] TOPIC PROVISIONING & PARTITION LAYOUT"
 echo "======================================================="
 docker exec -i $CONTAINER kafka-topics --bootstrap-server $BOOTSTRAP --delete --if-exists --topic $TOPIC > /dev/null 2>&1 || true
+sleep 2
 
-echo "Creating topic: $TOPIC (6 Partitions, Replication: 1)..."
+echo "Creating topic: $TOPIC (6 Partitions, Replication: 3)..."
 docker exec -i $CONTAINER kafka-topics --bootstrap-server $BOOTSTRAP --create \
   --topic $TOPIC \
   --partitions 6 \
-  --replication-factor 1
+  --replication-factor 3
 
 docker exec -i $CONTAINER kafka-topics --bootstrap-server $BOOTSTRAP --describe --topic $TOPIC
 

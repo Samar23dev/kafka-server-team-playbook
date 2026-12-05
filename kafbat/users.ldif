@@ -1,0 +1,43 @@
+dn: ou=people,dc=kafkastack,dc=local
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=kafkastack,dc=local
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=admin,ou=people,dc=kafkastack,dc=local
+objectClass: inetOrgPerson
+uid: admin
+sn: Admin
+cn: Platform Admin
+userPassword: admin123
+
+dn: uid=serverteam,ou=people,dc=kafkastack,dc=local
+objectClass: inetOrgPerson
+uid: serverteam
+sn: Team
+cn: Kafka Server Team
+userPassword: server123
+
+dn: uid=reader,ou=people,dc=kafkastack,dc=local
+objectClass: inetOrgPerson
+uid: reader
+sn: Reader
+cn: Read Only User
+userPassword: reader123
+
+dn: cn=kafka-admins,ou=groups,dc=kafkastack,dc=local
+objectClass: groupOfNames
+cn: kafka-admins
+member: uid=admin,ou=people,dc=kafkastack,dc=local
+
+dn: cn=kafka-server-team,ou=groups,dc=kafkastack,dc=local
+objectClass: groupOfNames
+cn: kafka-server-team
+member: uid=serverteam,ou=people,dc=kafkastack,dc=local
+
+dn: cn=kafka-readers,ou=groups,dc=kafkastack,dc=local
+objectClass: groupOfNames
+cn: kafka-readers
+member: uid=reader,ou=people,dc=kafkastack,dc=local

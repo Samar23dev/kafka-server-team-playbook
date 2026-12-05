@@ -1,0 +1,101 @@
+auth:
+  type: LDAP
+
+spring:
+  ldap:
+    urls: ldap://openldap:389
+    base: "uid={0},ou=people,dc=kafkastack,dc=local"
+    admin-user: "cn=admin,dc=kafkastack,dc=local"
+    admin-password: "ldap-admin-password"
+    user-filter-search-base: "ou=people,dc=kafkastack,dc=local"
+    user-filter-search-filter: "(&(uid={0})(objectClass=inetOrgPerson))"
+    group-filter-search-base: "ou=groups,dc=kafkastack,dc=local"
+    group-filter-search-filter: "(&(objectClass=groupOfNames)(member={0}))"
+
+rbac:
+  roles:
+    # 1. Full Platform Admin
+    - name: "platform-admins"
+      clusters:
+        - "local-cluster"
+      subjects:
+        - provider: "ldap"
+          type: "group"
+          value: "kafka-admins"
+      permissions:
+        - resource: applicationconfig
+          actions: all
+        - resource: clusterconfig
+          actions: all
+        - resource: topic
+          value: ".*"
+          actions: all
+        - resource: consumer
+          value: ".*"
+          actions: all
+        - resource: schema
+          value: ".*"
+          actions: all
+        - resource: connect
+          value: ".*"
+          actions: all
+        - resource: ksql
+          actions: all
+        - resource: acl
+          actions: all
+        - resource: audit
+          actions: all
+
+    # 2. Kafka Server Team (admin-like operational rights, restricted from appconfig/clusterconfig edits/acl edits)
+    - name: "kafka-server-team"
+      clusters:
+        - "local-cluster"
+      subjects:
+        - provider: "ldap"
+          type: "group"
+          value: "kafka-server-team"
+      permissions:
+        - resource: clusterconfig
+          actions: [ "VIEW" ]
+        - resource: topic
+          value: ".*"
+          actions: all
+        - resource: consumer
+          value: ".*"
+          actions: all
+        - resource: schema
+          value: ".*"
+          actions: [ "VIEW", "CREATE", "EDIT" ]
+        - resource: connect
+          value: ".*"
+          actions: all
+        - resource: ksql
+          actions: all
+        - resource: acl
+          actions: [ "VIEW" ]
+
+    # 3. Read-Only User
+    - name: "readers"
+      clusters:
+        - "local-cluster"
+      subjects:
+        - provider: "ldap"
+          type: "group"
+          value: "kafka-readers"
+      permissions:
+        - resource: clusterconfig
+          actions: [ "VIEW" ]
+        - resource: topic
+          value: ".*"
+          actions: [ "VIEW", "MESSAGES_READ" ]
+        - resource: consumer
+          value: ".*"
+          actions: [ "VIEW" ]
+        - resource: schema
+          value: ".*"
+          actions: [ "VIEW" ]
+        - resource: connect
+          value: ".*"
+          actions: [ "VIEW" ]
+        - resource: acl
+          actions: [ "VIEW" ]
