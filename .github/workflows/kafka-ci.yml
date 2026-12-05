@@ -1,0 +1,157 @@
+name: Kafka Server Team CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+concurrency:
+  group: kafka-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-ha-and-python-labs:
+    name: Core 3-Broker HA, ACLs, Failover & Python Labs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (with pip cache)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: python_labs/requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install --prefer-binary -r python_labs/requirements.txt
+
+      - name: Start 3-broker KRaft cluster and AKHQ
+        run: |
+          docker compose pull --quiet
+          docker compose up -d --wait
+
+      - name: Run smoke test
+        run: ./run-test.sh
+
+      - name: Run core, ACL, perf & 1-broker failover suite
+        run: |
+          set -o pipefail
+          ./test-active-stack.sh | tee core-suite.log
+
+      - name: Run Python Producer Deep Dive labs (01-06)
+        run: |
+          for s in python_labs/0*.py; do
+            echo "=== Running $s ==="
+            python3 "$s"
+          done
+
+      - name: Publish Core CI Summary
+        if: always()
+        run: |
+          {
+            echo "## Core 3-Broker HA & Python Labs"
+            echo ""
+            echo "| Check | Status |"
+            echo "| :--- | :--- |"
+            grep -E "✅  PASS:|❌  FAIL:" core-suite.log | sed 's/^[[:space:]]*//; s/✅  PASS: /| /; s/$/ | ✅ PASS |/; s/❌  FAIL: /| /' || true
+            echo ""
+            echo "### Producer Performance"
+            echo '```text'
+            grep "records sent," core-suite.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-suite-log
+          path: core-suite.log
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v
+
+  enterprise-vault-scram:
+    name: Enterprise Vault + Dynamic SCRAM-SHA-256 Rotation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (with pip cache)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: python_labs/requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install --prefer-binary -r python_labs/requirements.txt
+
+      - name: Start 3-broker cluster with Vault (skipping AKHQ for speed)
+        run: |
+          docker compose --profile enterprise pull --quiet kafka kafka-2 kafka-3 vault
+          docker compose --profile enterprise up -d --wait kafka kafka-2 kafka-3 vault
+
+      - name: Run Vault 3-user & live password rotation suite
+        run: |
+          set -o pipefail
+          ./run-vault-rotation-scenario.sh | tee vault-suite.log
+
+      - name: Publish Vault CI Summary
+        if: always()
+        run: |
+          {
+            echo "## Enterprise Vault + Dynamic SCRAM-SHA-256"
+            echo ""
+            echo "| Check | Status |"
+            echo "| :--- | :--- |"
+            grep -E "✅  PASS:|❌  FAIL:" vault-suite.log | sed 's/^[[:space:]]*//; s/✅  PASS: /| /; s/$/ | ✅ PASS |/; s/❌  FAIL: /| /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose --profile enterprise down -v
+
+  ecosystem-suite:
+    name: Schema Registry, Connect, Kafka Streams & ksqlDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare connect-data bind mount
+        run: mkdir -p ./connect-data && chmod 777 ./connect-data
+
+      - name: Start 3-broker cluster with ecosystem services (skipping AKHQ for speed)
+        run: |
+          docker compose --profile ecosystem pull --quiet kafka kafka-2 kafka-3 schema-registry kafka-connect ksqldb-server
+          docker compose --profile ecosystem up -d --wait kafka kafka-2 kafka-3 schema-registry kafka-connect ksqldb-server
+
+      - name: Run ecosystem scenarios
+        run: |
+          set -o pipefail
+          ./run-ecosystem-scenarios.sh | tee ecosystem-suite.log
+
+      - name: Publish Ecosystem CI Summary
+        if: always()
+        run: |
+          {
+            echo "## Ecosystem Suite (Schema Registry, Connect, Streams, ksqlDB)"
+            echo ""
+            echo "| Check | Status |"
+            echo "| :--- | :--- |"
+            grep -E "✅  PASS:|❌  FAIL:" ecosystem-suite.log | sed 's/^[[:space:]]*//; s/✅  PASS: /| /; s/$/ | ✅ PASS |/; s/❌  FAIL: /| /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose --profile ecosystem down -v

@@ -252,7 +252,11 @@ run kafka-acls --bootstrap-server $BOOTSTRAP \
   --operation Read --group $APP_GROUP > /dev/null 2>&1
 
 HOST_BOOTSTRAP="localhost:9092,localhost:9093,localhost:9094"
-PY_BIN="./.venv/bin/python"
+if [ -x "./.venv/bin/python" ]; then
+  PY_BIN="./.venv/bin/python"
+else
+  PY_BIN="$(command -v python3)"
+fi
 
 echo "  6a. Testing authorized produce as 'producer_app'..."
 PROD_OK=$($PY_BIN -c "

@@ -1,5 +1,7 @@
 # Local 3-Node HA Apache Kafka Stack
 
+[![Kafka Server Team CI](https://github.com/Samar23dev/kafka-server-team-playbook/actions/workflows/kafka-ci.yml/badge.svg)](https://github.com/Samar23dev/kafka-server-team-playbook/actions/workflows/kafka-ci.yml)
+
 A hands-on, production-like **3-node High-Availability Apache Kafka (KRaft)** learning and testing environment on Docker Compose (~1.3 GiB RAM core / ~2.2 GiB RAM full stack). Built for **testers, new learners, and college graduates** to practice real-world Kafka concepts locally without needing cloud accounts or heavy enterprise servers.
 
 ---

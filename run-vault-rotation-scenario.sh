@@ -14,7 +14,11 @@ CONTAINER="kafka"
 BOOTSTRAP="kafka:29092,kafka-2:29092,kafka-3:29092"
 VAULT_URL="http://localhost:8200"
 VAULT_TOKEN="dev-root-token"
-PY_BIN="./.venv/bin/python"
+if [ -x "./.venv/bin/python" ]; then
+  PY_BIN="./.venv/bin/python"
+else
+  PY_BIN="$(command -v python3)"
+fi
 
 TOPIC="vault-secrets-topic"
 GROUP="vault-app-group"
