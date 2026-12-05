@@ -279,11 +279,12 @@ curl -sf -X POST -H "Content-Type: application/vnd.ksql.v1+json" \
 
 run_kafka kafka-topics --bootstrap-server $BOOTSTRAP --delete --if-exists --topic "$KSQL_RAW_TOPIC" >/dev/null 2>&1 || true
 sleep 2
-run_kafka kafka-topics --bootstrap-server $BOOTSTRAP --create --topic "$KSQL_RAW_TOPIC" --partitions 2 --replication-factor 3 >/dev/null 2>&1
+run_kafka kafka-topics --bootstrap-server $BOOTSTRAP --create --if-not-exists --topic "$KSQL_RAW_TOPIC" --partitions 2 --replication-factor 3 >/dev/null 2>&1
+sleep 2
 
 echo "  4a. Creating ksqlDB source stream 'ksql_orders_stream'..."
 KSQL_CREATE=$(curl -s -X POST -H "Content-Type: application/vnd.ksql.v1+json" \
-  --data "{\"ksql\":\"CREATE STREAM ksql_orders_stream (orderId VARCHAR, customerId VARCHAR, total DOUBLE, status VARCHAR) WITH (KAFKA_TOPIC='$KSQL_RAW_TOPIC', VALUE_FORMAT='JSON');\"}" \
+  --data "{\"ksql\":\"CREATE STREAM ksql_orders_stream (orderId VARCHAR, customerId VARCHAR, total DOUBLE, status VARCHAR) WITH (KAFKA_TOPIC='$KSQL_RAW_TOPIC', PARTITIONS=2, REPLICAS=3, VALUE_FORMAT='JSON');\"}" \
   "$KSQLDB_URL/ksql")
 
 if echo "$KSQL_CREATE" | grep -q '"status":"SUCCESS"'; then
