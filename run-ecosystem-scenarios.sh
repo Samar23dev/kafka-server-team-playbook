@@ -114,12 +114,7 @@ SINK_NAME="local-file-sink-${CONNECT_RUN_ID}"
 IN_FILE="input-${CONNECT_RUN_ID}.txt"
 OUT_FILE="output-${CONNECT_RUN_ID}.txt"
 
-mkdir -p ./connect-data
-chmod 777 ./connect-data 2>/dev/null || true
-rm -f ./connect-data/input-*.txt ./connect-data/output-*.txt
-: > "./connect-data/$IN_FILE"
-: > "./connect-data/$OUT_FILE"
-chmod 666 "./connect-data/$IN_FILE" "./connect-data/$OUT_FILE"
+docker exec -u 0 kafka-connect sh -c "mkdir -p /data && chmod 777 /data && rm -f /data/input-*.txt /data/output-*.txt && : > /data/$IN_FILE && : > /data/$OUT_FILE && chmod 666 /data/$IN_FILE /data/$OUT_FILE"
 
 # Clean up any previous connectors
 for OLD_C in $(curl -sf "$CONNECT_URL/connectors" | tr -d '[]"' | tr ',' ' '); do
@@ -165,29 +160,30 @@ else
   log_fail "Connectors/tasks not RUNNING (src=$SRC_STATUS, sink=$SINK_STATUS)"
 fi
 
-echo "  2c. Writing 3 events to ./connect-data/$IN_FILE..."
-cat << 'EOF' >> "./connect-data/$IN_FILE"
+echo "  2c. Writing 3 events to /data/$IN_FILE inside kafka-connect..."
+docker exec -i kafka-connect sh -c "cat >> /data/$IN_FILE" << 'EOF'
 {"event":"connect-order-1","amount":120.50}
 {"event":"connect-order-2","amount":45.00}
 {"event":"connect-order-3","amount":310.00}
 EOF
 
 # Wait up to 12s for Connect to stream input -> topic -> output
+LINE_COUNT=0
 for i in $(seq 1 12); do
-  LINE_COUNT=$(wc -l < "./connect-data/$OUT_FILE" | tr -d ' ')
+  LINE_COUNT=$(docker exec kafka-connect sh -c "wc -l < /data/$OUT_FILE 2>/dev/null || echo 0" | tr -d ' \r')
   if [ "$LINE_COUNT" -ge 3 ]; then
     break
   fi
   sleep 1
 done
 
-echo "  ./connect-data/$OUT_FILE contents:"
-cat "./connect-data/$OUT_FILE"
+echo "  /data/$OUT_FILE contents:"
+docker exec kafka-connect cat "/data/$OUT_FILE" 2>/dev/null || true
 
-if [ "$(wc -l < "./connect-data/$OUT_FILE" | tr -d ' ')" -ge 3 ]; then
+if [ "$LINE_COUNT" -ge 3 ]; then
   log_pass "Kafka Connect streamed all 3 records end-to-end ($IN_FILE -> Kafka -> $OUT_FILE)"
 else
-  log_fail "Expected >= 3 lines in ./connect-data/$OUT_FILE, got $(wc -l < "./connect-data/$OUT_FILE")"
+  log_fail "Expected >= 3 lines in /data/$OUT_FILE, got $LINE_COUNT"
 fi
 
 # ─── SCENARIO 3: Kafka Streams (Filter + Stateful KTable Aggregation) ─────────
