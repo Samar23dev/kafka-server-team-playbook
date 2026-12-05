@@ -115,9 +115,11 @@ IN_FILE="input-${CONNECT_RUN_ID}.txt"
 OUT_FILE="output-${CONNECT_RUN_ID}.txt"
 
 mkdir -p ./connect-data
+chmod 777 ./connect-data 2>/dev/null || true
 rm -f ./connect-data/input-*.txt ./connect-data/output-*.txt
 : > "./connect-data/$IN_FILE"
 : > "./connect-data/$OUT_FILE"
+chmod 666 "./connect-data/$IN_FILE" "./connect-data/$OUT_FILE"
 
 # Clean up any previous connectors
 for OLD_C in $(curl -sf "$CONNECT_URL/connectors" | tr -d '[]"' | tr ',' ' '); do
