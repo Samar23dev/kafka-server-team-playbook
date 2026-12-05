@@ -94,6 +94,12 @@ pip install -r python_labs/requirements.txt
 docker compose up -d
 ```
 
+### Option B: Run in GitHub Codespaces (Free Cloud VM, Zero Local RAM/Disk)
+1. Open your GitHub repository → click **Code** → **Codespaces** → **Create codespace on main**.
+2. Wait ~1 minute for Python + Docker-in-Docker to initialize ([`.devcontainer/devcontainer.json`](file:///home/samar/kafka-stack/.devcontainer/devcontainer.json)).
+3. Run `docker compose up -d` (or `--profile ecosystem --profile enterprise up -d`) in the Codespace terminal.
+4. Click the **Ports** tab in VS Code to open **AKHQ Web UI (`8080`)** and **HashiCorp Vault UI (`8200`)** in your browser.
+
 ---
 
 ## Recommended Learning Path
