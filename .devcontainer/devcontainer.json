@@ -30,7 +30,7 @@
       "onAutoForward": "notify"
     }
   },
-  "postCreateCommand": "pip install --prefer-binary -r python_labs/requirements.txt && chmod +x *.sh",
+  "postCreateCommand": "pip install --prefer-binary -r python_labs/requirements.txt && chmod +x *.*",
   "customizations": {
     "vscode": {
       "extensions": [
